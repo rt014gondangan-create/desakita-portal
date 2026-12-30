@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "Berita resmi dan informasi terkini Desa Gondangan.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier desa (selalu 'desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID Firebase Auth pembuat berita." },
+        "title": { "type": "string", "description": "Judul berita (3-180 karakter)." },
+        "summary": { "type": "string", "description": "Ringkasan berita (3-400 karakter)." },
+        "content": { "type": "string", "description": "Isi lengkap artikel berita (10-12000 karakter)." },
+        "category": { "type": "string", "enum": ["Pembangunan", "Pemerintahan", "Ekonomi", "Sosial", "Budaya", "Umum"] },
+        "author": { "type": "string", "description": "Nama penulis atau redaksi." },
+        "authorRole": { "type": "string", "description": "Peran penulis atau jabatan." },
+        "publishedDate": { "type": "string", "description": "Label tanggal publikasi bahasa Indonesia." },
+        "readTimeMinutes": { "type": "integer", "description": "Estimasi waktu baca dalam menit (1-60)." },
+        "drawableKey": { "type": "string", "description": "Kunci foto bawaan aplikasi." },
+        "imageUrl": { "type": "string", "description": "Opsional URL foto eksternal HTTPS atau Google Drive." },
+        "featured": { "type": "boolean", "description": "Apakah berita menjadi sorotan utama." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp pembuatan (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp pembaruan terakhir (FieldValue.serverTimestamp())." }
+      },
+      "required": ["villageId", "authorUid", "title", "summary", "content", "category", "author", "authorRole", "publishedDate", "readTimeMinutes", "drawableKey", "featured", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Pengumuman resmi warga dari Pemerintah Desa atau pengurus RT.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier desa (selalu 'desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID Firebase Auth pembuat pengumuman." },
+        "title": { "type": "string", "description": "Judul pengumuman (3-180 karakter)." },
+        "body": { "type": "string", "description": "Isi pengumuman (10-6000 karakter)." },
+        "category": { "type": "string", "enum": ["Layanan", "Jadwal", "Darurat", "Kegiatan", "Umum"] },
+        "priority": { "type": "string", "enum": ["URGENT", "EVENT", "NORMAL"] },
+        "issuer": { "type": "string", "description": "Pihak penerbit pengumuman." },
+        "eventDate": { "type": "string", "description": "Waktu pelaksanaan atau masa berlaku." },
+        "location": { "type": "string", "description": "Lokasi kegiatan atau cakupan wilayah." },
+        "pinned": { "type": "boolean", "description": "Apakah pengumuman disematkan di atas." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp pembuatan." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp pembaruan." }
+      },
+      "required": ["villageId", "authorUid", "title", "body", "category", "priority", "issuer", "eventDate", "location", "pinned", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Dokumentasi foto kegiatan Desa Gondangan.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier desa (selalu 'desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID Firebase Auth pengunggah dokumentasi." },
+        "title": { "type": "string", "description": "Judul foto kegiatan (3-140 karakter)." },
+        "caption": { "type": "string", "description": "Keterangan kegiatan (3-600 karakter)." },
+        "category": { "type": "string", "enum": ["Gotong Royong", "Pertanian", "Musyawarah", "Kemasyarakatan", "Budaya", "Lainnya"] },
+        "photographer": { "type": "string", "description": "Nama fotografer atau tim dokumentasi." },
+        "dateTaken": { "type": "string", "description": "Tanggal pengambilan foto." },
+        "location": { "type": "string", "description": "Lokasi kegiatan." },
+        "drawableKey": { "type": "string", "description": "Kunci foto bawaan aplikasi." },
+        "imageUrl": { "type": "string", "description": "Opsional URL foto HTTPS atau Google Drive." },
+        "aspectRatioHint": { "type": "number", "description": "Rasio lebar terhadap tinggi kartu (0.6-2.0)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp pembuatan." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp pembaruan." }
+      },
+      "required": ["villageId", "authorUid", "title", "caption", "category", "photographer", "dateTaken", "location", "drawableKey", "aspectRatioHint", "createdAt", "updatedAt"]
+    },
+    "BookmarkRef": {
+      "title": "BookmarkRef",
+      "description": "Referensi artikel berita yang disimpan oleh masing-masing warga.",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "description": "ID artikel berita." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp penyimpanan." }
+      },
+      "required": ["articleId", "createdAt"]
+    },
+    "ReadAnnouncementRef": {
+      "title": "ReadAnnouncementRef",
+      "description": "Penanda pengumuman yang sudah dibaca oleh masing-masing warga.",
+      "type": "object",
+      "properties": {
+        "announcementId": { "type": "string", "description": "ID pengumuman." },
+        "readAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibaca." }
+      },
+      "required": ["announcementId", "readAt"]
+    },
+    "Official": {
+      "title": "Official",
+      "description": "Struktur pengurus tingkat RW dan RT.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID admin pembuat." },
+        "name": { "type": "string", "description": "Nama lengkap pengurus (2-100 karakter)." },
+        "roleTitle": { "type": "string", "description": "Jabatan, misal Ketua RW atau Ketua RT 014 (2-80 karakter)." },
+        "scopeLevel": { "type": "string", "enum": ["RW", "RT"] },
+        "unitLabel": { "type": "string", "description": "Cakupan wilayah, misal Tingkat RW atau RT 014 (2-40 karakter)." },
+        "notes": { "type": "string", "description": "Keterangan tugas opsional (0-300 karakter)." },
+        "photoUrl": { "type": "string", "description": "Opsional URL foto profil pengurus HTTPS / Google Drive." },
+        "sortOrder": { "type": "integer", "description": "Urutan tampil (1-999)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "authorUid", "name", "roleTitle", "scopeLevel", "unitLabel", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "RtCashEntry": {
+      "title": "RtCashEntry",
+      "description": "Catatan transparansi pemasukan dan pengeluaran Kas RT.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID admin pembuat." },
+        "title": { "type": "string", "description": "Uraian transaksi (3-120 karakter)." },
+        "entryType": { "type": "string", "enum": ["INCOME", "EXPENSE"] },
+        "category": { "type": "string", "enum": ["Iuran Warga", "Donasi", "Kegiatan", "Kebersihan", "Keamanan", "Pembangunan", "Sosial", "Lainnya"] },
+        "amount": { "type": "integer", "description": "Nominal Rupiah bulat positif (1-1000000000)." },
+        "dateLabel": { "type": "string", "description": "Label tanggal transaksi (2-40 karakter)." },
+        "unitLabel": { "type": "string", "description": "Label RT, misal RT 014 (2-40 karakter)." },
+        "note": { "type": "string", "description": "Catatan tambahan opsional (0-400 karakter)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "authorUid", "title", "entryType", "category", "amount", "dateLabel", "unitLabel", "createdAt", "updatedAt"]
+    },
+    "RwProfile": {
+      "title": "RwProfile",
+      "description": "Profil lengkap tingkat RW mencakup visi, misi, sejarah singkat, keterangan wilayah, dan tautan lokasi peta RW.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID admin pembuat." },
+        "rwTitle": { "type": "string", "description": "Nama resmi RW (2-100 karakter)." },
+        "chairName": { "type": "string", "description": "Nama Ketua RW (2-100 karakter)." },
+        "vision": { "type": "string", "description": "Visi RW opsional (0-1000 karakter)." },
+        "mission": { "type": "string", "description": "Misi RW per baris opsional (0-3000 karakter)." },
+        "history": { "type": "string", "description": "Sejarah singkat RW opsional (0-2000 karakter)." },
+        "areaNote": { "type": "string", "description": "Batas / keterangan wilayah opsional (0-400 karakter)." },
+        "mapsUrl": { "type": "string", "description": "Tautan Google Maps HTTPS opsional." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "authorUid", "rwTitle", "chairName", "createdAt", "updatedAt"]
+    },
+    "RtUnit": {
+      "title": "RtUnit",
+      "description": "Titik lokasi peta RT dan data statistik resmi KK/warga per RT (nilai 0 berarti masih dalam pendataan).",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "authorUid": { "type": "string", "description": "UID admin pembuat." },
+        "unitName": { "type": "string", "description": "Nama unit RT atau lokasi RW, misal RT 014 (2-40 karakter)." },
+        "locationNote": { "type": "string", "description": "Alamat atau patokan singkat opsional (0-250 karakter)." },
+        "mapsUrl": { "type": "string", "description": "Tautan Google Maps HTTPS opsional." },
+        "kkCount": { "type": "integer", "description": "Jumlah KK resmi (0-50000; 0 jika belum didata)." },
+        "maleCount": { "type": "integer", "description": "Jumlah warga laki-laki (0-100000)." },
+        "femaleCount": { "type": "integer", "description": "Jumlah warga perempuan (0-100000)." },
+        "residentCount": { "type": "integer", "description": "Total warga resmi (0-200000)." },
+        "sortOrder": { "type": "integer", "description": "Urutan tampil (1-999)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "authorUid", "unitName", "kkCount", "maleCount", "femaleCount", "residentCount", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Laporan pengaduan dan aspirasi warga RW Gondangan dengan alur moderasi dan pelacakan status.",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "reporterUid": { "type": "string", "description": "UID Firebase Auth pelapor." },
+        "reporterName": { "type": "string", "description": "Nama tampilan pelapor atau inisial (2-80 karakter)." },
+        "ticketCode": { "type": "string", "description": "Kode tiket unik misal ADU-1029 (4-20 karakter)." },
+        "title": { "type": "string", "description": "Judul singkat laporan (3-140 karakter)." },
+        "description": { "type": "string", "description": "Isi detail pengaduan atau aspirasi (10-3000 karakter)." },
+        "category": { "type": "string", "enum": ["Infrastruktur", "Kebersihan", "Keamanan", "Sosial", "Layanan", "Lainnya"] },
+        "unitLabel": { "type": "string", "description": "Lokasi atau RT terkait (2-40 karakter)." },
+        "imageUrl": { "type": "string", "description": "Opsional URL foto bukti HTTPS / Google Drive." },
+        "status": { "type": "string", "enum": ["RECEIVED", "IN_PROGRESS", "RESOLVED"] },
+        "isPublic": { "type": "boolean", "description": "Apakah aduan sudah dimoderasi dan boleh tampil ke publik." },
+        "adminReply": { "type": "string", "description": "Tanggapan resmi admin RW/RT (0-2000 karakter)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "reporterUid", "reporterName", "ticketCode", "title", "description", "category", "unitLabel", "status", "isPublic", "createdAt", "updatedAt"]
+    },
+    "LetterRequest": {
+      "title": "LetterRequest",
+      "description": "Permohonan surat pengantar RT/RW, SKTM, dan proposal pengajuan dana (akses privat khusus pemohon dan admin RW).",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "requesterUid": { "type": "string", "description": "UID Firebase Auth warga pemohon." },
+        "requesterName": { "type": "string", "description": "Nama lengkap pemohon (2-100 karakter)." },
+        "ticketCode": { "type": "string", "description": "Kode tiket unik misal SRT-10294 (4-20 karakter)." },
+        "letterType": { "type": "string", "enum": ["Pengantar Berobat", "Pengantar Buat KK", "Pengantar Buat KTP", "Pengantar Nikah", "Surat Keterangan Miskin", "Proposal Pengajuan Dana"] },
+        "purpose": { "type": "string", "description": "Keperluan atau uraian pengajuan tanpa NIK/no. KK (10-3000 karakter)." },
+        "unitLabel": { "type": "string", "description": "RT/wilayah pemohon (2-40 karakter)." },
+        "requestedAmount": { "type": "integer", "description": "Nominal dana diajukan dalam Rupiah untuk proposal (0-1000000000)." },
+        "attachmentUrl": { "type": "string", "description": "Opsional URL berkas/proposal HTTPS (mis. Google Drive)." },
+        "status": { "type": "string", "enum": ["RECEIVED", "IN_PROGRESS", "READY", "COMPLETED", "REJECTED"] },
+        "letterNumber": { "type": "string", "description": "Nomor surat resmi dari admin RW/RT (0-80 karakter)." },
+        "adminNote": { "type": "string", "description": "Catatan verifikasi atau jadwal pengambilan dari admin (0-1500 karakter)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "requesterUid", "requesterName", "ticketCode", "letterType", "purpose", "unitLabel", "status", "createdAt", "updatedAt"]
+    },
+    "LapakItem": {
+      "title": "LapakItem",
+      "description": "Produk UMKM dan jasa warga RW 007 Gondangan-Moyogan (moderasi admin sebelum tampil ke publik).",
+      "type": "object",
+      "properties": {
+        "villageId": { "type": "string", "description": "Identifier wilayah ('desa-gondangan')." },
+        "ownerUid": { "type": "string", "description": "UID Firebase Auth pemilik usaha atau admin penginput." },
+        "title": { "type": "string", "description": "Nama produk atau jasa (3-120 karakter)." },
+        "description": { "type": "string", "description": "Deskripsi produk/jasa dan keunggulan (10-1500 karakter)." },
+        "category": { "type": "string", "enum": ["Kuliner", "Kerajinan", "Pertanian", "Fashion", "Jasa", "Kelontong", "Lainnya"] },
+        "price": { "type": "integer", "description": "Harga dalam Rupiah (0 berarti tanya penjual)." },
+        "unitLabel": { "type": "string", "description": "Wilayah/RT penjual (2-40 karakter)." },
+        "sellerName": { "type": "string", "description": "Nama penjual atau nama usaha (2-80 karakter)." },
+        "whatsappNumber": { "type": "string", "description": "Nomor WhatsApp aktif penjual untuk tombol pesan langsung." },
+        "imageUrl": { "type": "string", "description": "Opsional URL foto produk HTTPS / Google Drive." },
+        "drawableKey": { "type": "string", "description": "Kunci ilustrasi cadangan produk." },
+        "isAvailable": { "type": "boolean", "description": "Status ketersediaan stok." },
+        "isApproved": { "type": "boolean", "description": "Status persetujuan admin untuk tampil ke publik." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["villageId", "ownerUid", "title", "description", "category", "price", "unitLabel", "sellerName", "whatsappNumber", "drawableKey", "isAvailable", "isApproved", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/news_articles/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "Kumpulan berita terkini Desa Gondangan."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Daftar pengumuman warga resmi."
+    },
+    "/gallery_items/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Galeri dokumentasi kegiatan desa."
+    },
+    "/users/{userId}/bookmarks/{articleId}": {
+      "schema": { "$ref": "#/entities/BookmarkRef" },
+      "description": "Daftar marka buku berita pribadi milik pengguna."
+    },
+    "/users/{userId}/read_announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/ReadAnnouncementRef" },
+      "description": "Status baca pengumuman pribadi milik pengguna."
+    },
+    "/officials/{officialId}": {
+      "schema": { "$ref": "#/entities/Official" },
+      "description": "Struktur pengurus RW dan RT (baca publik, kelola khusus admin)."
+    },
+    "/rt_cash_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/RtCashEntry" },
+      "description": "Catatan transparansi Kas RT (baca publik, kelola khusus admin)."
+    },
+    "/rw_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/RwProfile" },
+      "description": "Profil lengkap RW Gondangan (baca publik, kelola khusus admin)."
+    },
+    "/rt_units/{unitId}": {
+      "schema": { "$ref": "#/entities/RtUnit" },
+      "description": "Titik lokasi peta RT dan statistik resmi warga per RT (baca publik, kelola khusus admin)."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Pengaduan & aspirasi warga dengan moderasi admin dan pelacakan status."
+    },
+    "/letter_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/LetterRequest" },
+      "description": "Permohonan surat pengantar RT/RW, SKTM, dan proposal dana (privat pemohon & admin)."
+    },
+    "/lapak_items/{itemId}": {
+      "schema": { "$ref": "#/entities/LapakItem" },
+      "description": "Etalase Lapak Warga / UMKM RW 007 Gondangan-Moyogan dengan moderasi admin."
+    }
+  }
+}

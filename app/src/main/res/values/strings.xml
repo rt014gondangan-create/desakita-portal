@@ -1,0 +1,81 @@
+<resources>
+    <string name="app_name">Warta Warga</string>
+    <string name="village_masthead">RW 007 Gondangan–Moyogan</string>
+    <string name="village_subtitle">Desa Somokaton, Karangnongko, Klaten 57483</string>
+
+    <!-- Navigation -->
+    <string name="nav_news">Berita</string>
+    <string name="nav_announcements">Pengumuman</string>
+    <string name="nav_gallery">Galeri</string>
+    <string name="nav_cash">Kas RT</string>
+    <string name="nav_info">Info RW</string>
+
+    <!-- News screen -->
+    <string name="news_section_latest">Kabar Terkini</string>
+    <string name="news_badge_featured">Sorotan Utama</string>
+    <string name="news_search_hint">Cari berita desa…</string>
+    <string name="news_search_cd">Cari berita</string>
+    <string name="news_clear_search_cd">Hapus pencarian</string>
+    <string name="news_saved_cd">Berita tersimpan</string>
+    <string name="news_read_time">%1$d mnt baca</string>
+    <string name="news_empty_title">Tidak ada berita ditemukan</string>
+    <string name="news_empty_subtitle">Coba kata kunci atau kategori lain untuk melihat kabar desa.</string>
+    <string name="news_reset_filter">Tampilkan Semua</string>
+
+    <!-- Beranda hero header -->
+    <string name="beranda_hero_cd">Panorama lingkungan %1$s</string>
+    <string name="beranda_portal_badge">Portal Resmi • Warta Warga</string>
+    <string name="beranda_welcome_kicker">SELAMAT DATANG DI</string>
+    <string name="beranda_chair_subtitle">Ketua RW: %1$s • Somokaton, Klaten</string>
+    <string name="beranda_status_unread">%1$d pengumuman belum dibaca</string>
+    <string name="beranda_status_resolved">%1$d aduan selesai ditangani</string>
+    <string name="beranda_status_public_live">Layanan Informasi Warga • Aktif</string>
+    <string name="beranda_menu_letters">Surat</string>
+    <string name="beranda_menu_lapak">Lapak</string>
+    <string name="beranda_menu_complaints">Aduan</string>
+    <string name="beranda_menu_cash">Kas RT</string>
+    <string name="beranda_menu_announcements">Pengumuman</string>
+    <string name="beranda_menu_info">Info RW</string>
+
+    <!-- Article detail -->
+    <string name="action_back_cd">Kembali</string>
+    <string name="action_bookmark_add_cd">Simpan berita</string>
+    <string name="action_bookmark_remove_cd">Hapus dari tersimpan</string>
+    <string name="action_share_cd">Bagikan</string>
+    <string name="article_author_prefix">Oleh %1$s</string>
+    <string name="article_related_title">Berita Lainnya</string>
+    <string name="snackbar_bookmarked">Berita disimpan untuk dibaca kembali</string>
+    <string name="snackbar_unbookmarked">Berita dihapus dari daftar simpan</string>
+
+    <!-- Saved screen -->
+    <string name="saved_title">Berita Tersimpan</string>
+    <string name="saved_empty_title">Belum ada berita tersimpan</string>
+    <string name="saved_empty_subtitle">Ketuk ikon marka buku pada berita agar mudah dibaca kapan saja.</string>
+
+    <!-- Announcements screen -->
+    <string name="announcements_title">Pengumuman Warga</string>
+    <string name="announcements_subtitle">Informasi resmi RW 007 (RT 013 Moyogan &amp; RT 014 Gondangan)</string>
+    <string name="announcements_pinned_label">Penting &amp; Disematkan</string>
+    <string name="announcements_all_label">Daftar Pengumuman</string>
+    <string name="announcements_priority_urgent">Penting</string>
+    <string name="announcements_priority_normal">Informasi</string>
+    <string name="announcements_priority_event">Agenda</string>
+    <string name="announcements_copy">Salin Info</string>
+    <string name="announcements_share">Bagikan</string>
+    <string name="announcements_mark_read">Tandai Dibaca</string>
+    <string name="announcements_read_badge">Sudah dibaca</string>
+    <string name="announcements_empty_title">Belum ada pengumuman di kategori ini</string>
+    <string name="snackbar_copied">Informasi pengumuman berhasil disalin</string>
+
+    <!-- Gallery screen -->
+    <string name="gallery_title">Galeri Kegiatan</string>
+    <string name="gallery_subtitle">Dokumentasi gotong royong, panen, &amp; aktivitas warga</string>
+    <string name="gallery_photo_count">%1$d dokumentasi</string>
+    <string name="gallery_empty_title">Belum ada dokumentasi di kategori ini</string>
+    <string name="gallery_close_cd">Tutup penampil foto</string>
+    <string name="gallery_counter">%1$d / %2$d</string>
+    <string name="gallery_photographer_prefix">Foto: %1$s</string>
+
+    <!-- Categories -->
+    <string name="cat_all">Semua</string>
+</resources>

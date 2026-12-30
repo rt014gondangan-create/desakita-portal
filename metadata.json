@@ -1,0 +1,6 @@
+{
+  "name": "Warta Warga Gondangan",
+  "description": "Portal informasi RW 007 Gondangan Moyogan untuk berita warga, pengumuman, galeri kegiatan, struktur pengurus, dan transparansi kas RT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,558 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          'email' in request.auth.token &&
+          request.auth.token.email == 'rt014gondangan@gmail.com'
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidVillageId(vid) {
+      return vid is string && vid == 'desa-gondangan';
+    }
+
+    function isValidOptionalUrl(data, field) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() <= 1000 &&
+        (data[field].size() == 0 || data[field].matches('^https://.*'))
+      );
+    }
+
+    function isValidTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidNewsArticle(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+             data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 400 &&
+             data.content is string && data.content.size() >= 10 && data.content.size() <= 12000 &&
+             data.category in ['Pembangunan', 'Pemerintahan', 'Ekonomi', 'Sosial', 'Budaya', 'Umum'] &&
+             data.author is string && data.author.size() >= 2 && data.author.size() <= 80 &&
+             data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 80 &&
+             data.publishedDate is string && data.publishedDate.size() >= 3 && data.publishedDate.size() <= 40 &&
+             data.readTimeMinutes is int && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 60 &&
+             data.drawableKey is string && data.drawableKey.size() >= 1 && data.drawableKey.size() <= 60 &&
+             isValidOptionalUrl(data, 'imageUrl') &&
+             data.featured is bool &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+             data.body is string && data.body.size() >= 10 && data.body.size() <= 6000 &&
+             data.category in ['Layanan', 'Jadwal', 'Darurat', 'Kegiatan', 'Umum'] &&
+             data.priority in ['URGENT', 'EVENT', 'NORMAL'] &&
+             data.issuer is string && data.issuer.size() >= 2 && data.issuer.size() <= 100 &&
+             data.eventDate is string && data.eventDate.size() >= 2 && data.eventDate.size() <= 80 &&
+             data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+             data.pinned is bool &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidGalleryItem(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+             data.caption is string && data.caption.size() >= 3 && data.caption.size() <= 600 &&
+             data.category in ['Gotong Royong', 'Pertanian', 'Musyawarah', 'Kemasyarakatan', 'Budaya', 'Lainnya'] &&
+             data.photographer is string && data.photographer.size() >= 2 && data.photographer.size() <= 80 &&
+             data.dateTaken is string && data.dateTaken.size() >= 2 && data.dateTaken.size() <= 40 &&
+             data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+             data.drawableKey is string && data.drawableKey.size() >= 1 && data.drawableKey.size() <= 60 &&
+             isValidOptionalUrl(data, 'imageUrl') &&
+             (data.aspectRatioHint is number && data.aspectRatioHint >= 0.6 && data.aspectRatioHint <= 2.0) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidBookmark(data, articleId) {
+      return data.articleId is string && data.articleId == articleId && isValidId(data.articleId) &&
+             isValidTimestampBound(data.createdAt);
+    }
+
+    function isValidReadAnnouncement(data, announcementId) {
+      return data.announcementId is string && data.announcementId == announcementId && isValidId(data.announcementId) &&
+             isValidTimestampBound(data.readAt);
+    }
+
+    function isValidOfficial(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 80 &&
+             data.scopeLevel in ['RW', 'RT'] &&
+             data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidOptionalUrl(data, 'photoUrl') &&
+             data.sortOrder is int && data.sortOrder >= 1 && data.sortOrder <= 999 &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidRtCashEntry(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+             data.entryType in ['INCOME', 'EXPENSE'] &&
+             data.category in ['Iuran Warga', 'Donasi', 'Kegiatan', 'Kebersihan', 'Keamanan', 'Pembangunan', 'Sosial', 'Lainnya'] &&
+             data.amount is int && data.amount >= 1 && data.amount <= 1000000000 &&
+             data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 40 &&
+             data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 400)) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidRwProfile(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.rwTitle is string && data.rwTitle.size() >= 2 && data.rwTitle.size() <= 100 &&
+             data.chairName is string && data.chairName.size() >= 2 && data.chairName.size() <= 100 &&
+             (!('vision' in data) || (data.vision is string && data.vision.size() <= 1000)) &&
+             (!('mission' in data) || (data.mission is string && data.mission.size() <= 3000)) &&
+             (!('history' in data) || (data.history is string && data.history.size() <= 2000)) &&
+             (!('areaNote' in data) || (data.areaNote is string && data.areaNote.size() <= 400)) &&
+             isValidOptionalUrl(data, 'mapsUrl') &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidRtUnit(data) {
+      return isValidVillageId(data.villageId) &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.unitName is string && data.unitName.size() >= 2 && data.unitName.size() <= 40 &&
+             (!('locationNote' in data) || (data.locationNote is string && data.locationNote.size() <= 250)) &&
+             isValidOptionalUrl(data, 'mapsUrl') &&
+             data.kkCount is int && data.kkCount >= 0 && data.kkCount <= 50000 &&
+             data.maleCount is int && data.maleCount >= 0 && data.maleCount <= 100000 &&
+             data.femaleCount is int && data.femaleCount >= 0 && data.femaleCount <= 100000 &&
+             data.residentCount is int && data.residentCount >= 0 && data.residentCount <= 200000 &&
+             data.sortOrder is int && data.sortOrder >= 1 && data.sortOrder <= 999 &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidComplaint(data) {
+      return isValidVillageId(data.villageId) &&
+             data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 80 &&
+             data.ticketCode is string && data.ticketCode.size() >= 4 && data.ticketCode.size() <= 20 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 3000 &&
+             data.category in ['Infrastruktur', 'Kebersihan', 'Keamanan', 'Sosial', 'Layanan', 'Lainnya'] &&
+             data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40 &&
+             isValidOptionalUrl(data, 'imageUrl') &&
+             data.status in ['RECEIVED', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.isPublic is bool &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 2000)) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidLetterRequest(data) {
+      return isValidVillageId(data.villageId) &&
+             data.requesterUid is string && data.requesterUid.size() >= 1 && data.requesterUid.size() <= 128 &&
+             data.requesterName is string && data.requesterName.size() >= 2 && data.requesterName.size() <= 100 &&
+             data.ticketCode is string && data.ticketCode.size() >= 4 && data.ticketCode.size() <= 20 &&
+             data.letterType in [
+               'Pengantar Berobat',
+               'Pengantar Buat KK',
+               'Pengantar Buat KTP',
+               'Pengantar Nikah',
+               'Surat Keterangan Miskin',
+               'Proposal Pengajuan Dana'
+             ] &&
+             data.purpose is string && data.purpose.size() >= 10 && data.purpose.size() <= 3000 &&
+             data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40 &&
+             (!('requestedAmount' in data) || (data.requestedAmount is int && data.requestedAmount >= 0 && data.requestedAmount <= 1000000000)) &&
+             isValidOptionalUrl(data, 'attachmentUrl') &&
+             data.status in ['RECEIVED', 'IN_PROGRESS', 'READY', 'COMPLETED', 'REJECTED'] &&
+             (!('letterNumber' in data) || (data.letterNumber is string && data.letterNumber.size() <= 80)) &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 1500)) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidLapakItem(data) {
+      return isValidVillageId(data.villageId) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 1500 &&
+             data.category in ['Kuliner', 'Kerajinan', 'Pertanian', 'Fashion', 'Jasa', 'Kelontong', 'Lainnya'] &&
+             data.price is int && data.price >= 0 && data.price <= 100000000 &&
+             data.unitLabel is string && data.unitLabel.size() >= 2 && data.unitLabel.size() <= 40 &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 80 &&
+             data.whatsappNumber is string && data.whatsappNumber.matches('^(\\+?62|0)[0-9]{7,14}$') &&
+             isValidOptionalUrl(data, 'imageUrl') &&
+             data.drawableKey is string && data.drawableKey.size() >= 1 && data.drawableKey.size() <= 60 &&
+             data.isAvailable is bool &&
+             data.isApproved is bool &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    // --- Collection: Village News Articles (Public Read, Admin-Only Write) ---
+    match /news_articles/{articleId} {
+      allow get: if isValidId(articleId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(articleId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'title', 'summary', 'content', 'category', 'author', 'authorRole', 'publishedDate', 'readTimeMinutes', 'drawableKey', 'featured', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'title', 'summary', 'content', 'category', 'author', 'authorRole', 'publishedDate', 'readTimeMinutes', 'drawableKey', 'imageUrl', 'featured', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidNewsArticle(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(articleId) &&
+                       isValidNewsArticle(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'content', 'category', 'author', 'authorRole', 'publishedDate', 'readTimeMinutes', 'drawableKey', 'imageUrl', 'featured', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(articleId);
+    }
+
+    // --- Collection: Citizen Announcements (Public Read, Admin-Only Write) ---
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'title', 'body', 'category', 'priority', 'issuer', 'eventDate', 'location', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'title', 'body', 'category', 'priority', 'issuer', 'eventDate', 'location', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'priority', 'issuer', 'eventDate', 'location', 'pinned', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(announcementId);
+    }
+
+    // --- Collection: Village Activity Gallery (Public Read, Admin-Only Write) ---
+    match /gallery_items/{itemId} {
+      allow get: if isValidId(itemId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'title', 'caption', 'category', 'photographer', 'dateTaken', 'location', 'drawableKey', 'aspectRatioHint', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'title', 'caption', 'category', 'photographer', 'dateTaken', 'location', 'drawableKey', 'imageUrl', 'aspectRatioHint', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidGalleryItem(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(itemId) &&
+                       isValidGalleryItem(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'photographer', 'dateTaken', 'location', 'drawableKey', 'imageUrl', 'aspectRatioHint', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(itemId);
+    }
+
+    // --- Private Per-User Subcollections ---
+    match /users/{userId}/bookmarks/{articleId} {
+      allow get: if isOwner(userId) && isValidId(articleId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(articleId) &&
+                       incoming().keys().hasAll(['articleId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['articleId', 'createdAt']) &&
+                       isValidBookmark(incoming(), articleId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(articleId);
+    }
+
+    match /users/{userId}/read_announcements/{announcementId} {
+      allow get: if isOwner(userId) && isValidId(announcementId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(announcementId) &&
+                       incoming().keys().hasAll(['announcementId', 'readAt']) &&
+                       incoming().keys().hasOnly(['announcementId', 'readAt']) &&
+                       isValidReadAnnouncement(incoming(), announcementId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(announcementId);
+    }
+
+    // --- Collection: RW & RT Officials (Public Read, Admin-Only Write) ---
+    match /officials/{officialId} {
+      allow get: if isValidId(officialId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(officialId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'name', 'roleTitle', 'scopeLevel', 'unitLabel', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'name', 'roleTitle', 'scopeLevel', 'unitLabel', 'notes', 'photoUrl', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidOfficial(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(officialId) &&
+                       isValidOfficial(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'roleTitle', 'scopeLevel', 'unitLabel', 'notes', 'photoUrl', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(officialId);
+    }
+
+    // --- Collection: RT Cash Ledger (Public Read, Admin-Only Write) ---
+    match /rt_cash_entries/{entryId} {
+      allow get: if isValidId(entryId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'title', 'entryType', 'category', 'amount', 'dateLabel', 'unitLabel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'title', 'entryType', 'category', 'amount', 'dateLabel', 'unitLabel', 'note', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidRtCashEntry(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(entryId) &&
+                       isValidRtCashEntry(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'entryType', 'category', 'amount', 'dateLabel', 'unitLabel', 'note', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(entryId);
+    }
+
+    // --- Collection: RW Profile (Visi, Misi, Sejarah, Peta RW) ---
+    match /rw_profiles/{profileId} {
+      allow get: if isValidId(profileId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(profileId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'rwTitle', 'chairName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'rwTitle', 'chairName', 'vision', 'mission', 'history', 'areaNote', 'mapsUrl', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidRwProfile(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(profileId) &&
+                       isValidRwProfile(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['rwTitle', 'chairName', 'vision', 'mission', 'history', 'areaNote', 'mapsUrl', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(profileId);
+    }
+
+    // --- Collection: RT Units (Lokasi Peta RT & Statistik Warga) ---
+    match /rt_units/{unitId} {
+      allow get: if isValidId(unitId) && existing().villageId == 'desa-gondangan';
+      allow list: if resource.data.villageId == 'desa-gondangan';
+
+      allow create: if isAdmin() &&
+                       isValidId(unitId) &&
+                       incoming().keys().hasAll(['villageId', 'authorUid', 'unitName', 'kkCount', 'maleCount', 'femaleCount', 'residentCount', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'authorUid', 'unitName', 'locationNote', 'mapsUrl', 'kkCount', 'maleCount', 'femaleCount', 'residentCount', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().authorUid == request.auth.uid &&
+                       isValidRtUnit(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(unitId) &&
+                       isValidRtUnit(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['unitName', 'locationNote', 'mapsUrl', 'kkCount', 'maleCount', 'femaleCount', 'residentCount', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() &&
+                       isValidId(unitId);
+    }
+
+    // --- Collection: Citizen Complaints & Aspirations (Moderated Public Read, Signed-In Create, Admin Moderation) ---
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId) && existing().villageId == 'desa-gondangan' && (
+                      existing().isPublic == true ||
+                      isOwner(existing().reporterUid) ||
+                      isAdmin()
+                    );
+      allow list: if resource.data.villageId == 'desa-gondangan' && (
+                      resource.data.isPublic == true ||
+                      isOwner(resource.data.reporterUid) ||
+                      isAdmin()
+                    );
+
+      allow create: if isSignedIn() &&
+                       isValidId(complaintId) &&
+                       incoming().keys().hasAll(['villageId', 'reporterUid', 'reporterName', 'ticketCode', 'title', 'description', 'category', 'unitLabel', 'status', 'isPublic', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'reporterUid', 'reporterName', 'ticketCode', 'title', 'description', 'category', 'unitLabel', 'imageUrl', 'status', 'isPublic', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().status == 'RECEIVED' &&
+                       incoming().isPublic == false &&
+                       (!('adminReply' in incoming()) || incoming().adminReply == '') &&
+                       isValidComplaint(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(complaintId) &&
+                       isValidComplaint(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().reporterUid == existing().reporterUid &&
+                       incoming().reporterName == existing().reporterName &&
+                       incoming().ticketCode == existing().ticketCode &&
+                       incoming().title == existing().title &&
+                       incoming().description == existing().description &&
+                       incoming().category == existing().category &&
+                       incoming().unitLabel == existing().unitLabel &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isPublic', 'adminReply', 'updatedAt']);
+
+      allow delete: if isValidId(complaintId) && (
+                       isAdmin() ||
+                       (isOwner(existing().reporterUid) && existing().isPublic == false && existing().status == 'RECEIVED')
+                     );
+    }
+
+    // --- Collection: Citizen Letter Requests & Proposals (Strictly Private: Owner & Admin Only) ---
+    match /letter_requests/{requestId} {
+      allow get: if isValidId(requestId) && existing().villageId == 'desa-gondangan' && (
+                      isOwner(existing().requesterUid) ||
+                      isAdmin()
+                    );
+      allow list: if resource.data.villageId == 'desa-gondangan' && (
+                      isOwner(resource.data.requesterUid) ||
+                      isAdmin()
+                    );
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().keys().hasAll(['villageId', 'requesterUid', 'requesterName', 'ticketCode', 'letterType', 'purpose', 'unitLabel', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'requesterUid', 'requesterName', 'ticketCode', 'letterType', 'purpose', 'unitLabel', 'requestedAmount', 'attachmentUrl', 'status', 'letterNumber', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       incoming().requesterUid == request.auth.uid &&
+                       incoming().status == 'RECEIVED' &&
+                       (!('letterNumber' in incoming()) || incoming().letterNumber == '') &&
+                       (!('adminNote' in incoming()) || incoming().adminNote == '') &&
+                       isValidLetterRequest(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(requestId) &&
+                       isValidLetterRequest(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().requesterUid == existing().requesterUid &&
+                       incoming().requesterName == existing().requesterName &&
+                       incoming().ticketCode == existing().ticketCode &&
+                       incoming().letterType == existing().letterType &&
+                       incoming().purpose == existing().purpose &&
+                       incoming().unitLabel == existing().unitLabel &&
+                       (!('requestedAmount' in existing()) ? !('requestedAmount' in incoming()) : incoming().requestedAmount == existing().requestedAmount) &&
+                       (!('attachmentUrl' in existing()) ? !('attachmentUrl' in incoming()) : incoming().attachmentUrl == existing().attachmentUrl) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'letterNumber', 'adminNote', 'updatedAt']);
+
+      allow delete: if isValidId(requestId) && (
+                       isAdmin() ||
+                       (isOwner(existing().requesterUid) && existing().status == 'RECEIVED')
+                     );
+    }
+
+    // --- Collection: Lapak Warga / UMKM Marketplace (Moderated Public Read, Signed-In Submit, Owner/Admin Edit) ---
+    match /lapak_items/{itemId} {
+      allow get: if isValidId(itemId) && existing().villageId == 'desa-gondangan' && (
+                      existing().isApproved == true ||
+                      isOwner(existing().ownerUid) ||
+                      isAdmin()
+                    );
+      allow list: if resource.data.villageId == 'desa-gondangan' && (
+                      resource.data.isApproved == true ||
+                      isOwner(resource.data.ownerUid) ||
+                      isAdmin()
+                    );
+
+      allow create: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll(['villageId', 'ownerUid', 'title', 'description', 'category', 'price', 'unitLabel', 'sellerName', 'whatsappNumber', 'drawableKey', 'isAvailable', 'isApproved', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['villageId', 'ownerUid', 'title', 'description', 'category', 'price', 'unitLabel', 'sellerName', 'whatsappNumber', 'imageUrl', 'drawableKey', 'isAvailable', 'isApproved', 'createdAt', 'updatedAt']) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       (isAdmin() || incoming().isApproved == false) &&
+                       isValidLapakItem(incoming());
+
+      allow update: if isValidId(itemId) &&
+                       isValidLapakItem(incoming()) &&
+                       incoming().villageId == existing().villageId &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'price', 'unitLabel', 'sellerName', 'whatsappNumber', 'imageUrl', 'drawableKey', 'isAvailable', 'isApproved', 'updatedAt'])) ||
+                         (isOwner(existing().ownerUid) &&
+                          incoming().isApproved == existing().isApproved &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'price', 'unitLabel', 'sellerName', 'whatsappNumber', 'imageUrl', 'drawableKey', 'isAvailable', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(itemId) && (
+                       isAdmin() ||
+                       isOwner(existing().ownerUid)
+                     );
+    }
+
+    // Admins lookup collection: read-only from rules, never client writable
+    match /admins/{adminUid} {
+      allow read, write: if false;
+    }
+  }
+}
